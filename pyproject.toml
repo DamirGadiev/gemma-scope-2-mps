@@ -13,6 +13,7 @@ dependencies = [
     "ipython>=9.9.0",
     "jupyterlab>=4.5.2",
     "kaleido>=1.2.0",
+    "matplotlib>=3.10.8",
     "numpy>=2.4.1",
     "pandas>=3.0.0",
     "peft>=0.18.1",

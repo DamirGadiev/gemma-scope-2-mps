@@ -31,3 +31,9 @@ models/
 *.tmp
 *.bak
 *.zip
+
+# Generated exports
+*.html
+
+# Generated PDFs (large, regenerable from markdown)
+reports/*.pdf

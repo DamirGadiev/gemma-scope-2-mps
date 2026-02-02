@@ -6,41 +6,49 @@ Research project using **GemmaScope2 Sparse Autoencoders (SAEs)** to analyze how
 
 - **GemmaScope2 SAEs** - JumpReLU SAEs for mechanistic interpretability
 - **LoRA Fine-tuning** - Physics reasoning training on instruction-tuned model
-- **SAE Feature Comparison** - Measure representation changes (Δμ) from fine-tuning
-- **Feature Interpretation** - Decoder weight analysis, logit lens, max-activating tokens
-- **Quantum Domain Analysis** - Evaluate domain shift on quantum physics prompts
+- **Token Scope Analysis** - Compare `last_token` vs `user_span_mean` extraction methods
+- **Multi-Metric Divergence** - Cosine similarity, L2 distance, KL/JS divergence, top-K overlap
+- **SAE Feature Interpretation** - Logit lens, decoder weights, differential activation analysis
+- **Radar Plot Visualizations** - Multi-dimensional comparison views
+- **Comprehensive Reports** - Markdown + PDF reports with embedded plots
 - **MPS Optimized** - Full pipeline runs on Apple Silicon
 
 ## Project Structure
 
 ```
 gemma-scope-2/
-├── notebooks/                          # Jupyter notebooks
-│   ├── Tutorial_Gemma_Scope.ipynb      # GemmaScope2 SAE tutorial
-│   ├── SAE_Evaluation.ipynb            # SAE comparison: IT Base vs IT Tuned
-│   ├── Feature_Explorer.ipynb          # Interactive feature exploration
-│   └── Feature_Explorer_quantum.ipynb  # Quantum domain feature analysis
+├── notebooks/                              # Jupyter notebooks
+│   ├── Model_Comparison_Analysis_v2.ipynb  # ★ Main comprehensive analysis
+│   ├── Model_Comparison_Analysis.ipynb     # Original comparison notebook
+│   ├── Tutorial_Gemma_Scope.ipynb          # GemmaScope2 SAE tutorial
+│   ├── SAE_Evaluation.ipynb                # SAE comparison: IT Base vs IT Tuned
+│   ├── Feature_Explorer.ipynb              # Interactive feature exploration
+│   ├── Feature_Explorer_quantum.ipynb      # Quantum domain feature analysis
+│   └── sae_feature_interpretation.py       # Feature interpretation utilities
 │
-├── scripts/                            # Python scripts
-│   └── finetune_it_physics.py          # LoRA fine-tuning script
+├── reports/                                # Analysis reports
+│   ├── Model_Comparison_Analysis_v2_Report.md   # Main findings report
+│   └── SAE_Deep_Interpretation.md          # Human-readable SAE interpretation
+│
+├── scripts/                                # Python scripts
+│   └── finetune_it_physics.py              # LoRA fine-tuning script
 │
 ├── datasets/
-│   ├── fine-tuning/                    # Training datasets
-│   │   ├── physics_reasoning_100.csv   # 100 physics Q&A examples
-│   │   └── physics_reasoning_200.csv   # Extended 200 examples
+│   ├── fine-tuning/                        # Training datasets
+│   │   ├── physics_reasoning_100.csv       # 100 physics Q&A examples
+│   │   └── physics_reasoning_200.csv       # Extended 200 examples
 │   ├── evaluation/
-│   │   └── quantum_evaluation_50.csv   # Quantum physics evaluation prompts
-│   ├── DATASET_SCHEMA.md               # Dataset format documentation
-│   └── DATASET_GENERATION_PROMPT.md    # Prompt for generating more data
+│   │   └── quantum_evaluation_50.csv       # Quantum physics evaluation prompts
+│   ├── DATASET_SCHEMA.md                   # Dataset format documentation
+│   └── DATASET_GENERATION_PROMPT.md        # Prompt for generating more data
 │
-├── models/                             # Fine-tuned LoRA adapters (gitignored)
-│   ├── gemma-it-physics-lora/          # 100-example trained adapter
-│   └── gemma-it-physics-lora-200/      # 200-example trained adapter
+├── models/                                 # Fine-tuned LoRA adapters (gitignored)
+│   └── gemma-it-physics-lora-200/          # 200-example trained adapter
 │
-├── artifacts/                          # Generated outputs (gitignored)
-│   └── sae_evaluation/                 # Evaluation reports & plots
+├── artifacts/                              # Generated outputs (gitignored)
+│   └── model_comparison_v2/run_*/          # Versioned analysis runs
 │
-├── pyproject.toml                      # Python dependencies (uv)
+├── pyproject.toml                          # Python dependencies (uv)
 └── README.md
 ```
 
@@ -67,48 +75,64 @@ uv run python finetune_it_physics.py \
   --output ../models/gemma-it-physics-lora
 ```
 
-### 4. Evaluate SAE Features
+### 4. Run Comprehensive Analysis (v2)
 
 ```bash
-jupyter lab notebooks/SAE_Evaluation.ipynb
+uv run jupyter nbconvert --execute --to notebook --inplace notebooks/Model_Comparison_Analysis_v2.ipynb
 ```
 
-Compares IT Base vs IT Tuned across layers [7, 13, 17, 22].
+Generates:
+- Perplexity analysis (full chat + user-only)
+- Hidden state divergence across all layers
+- Output distribution comparison (KL, JS, top-K overlap)
+- SAE feature extraction and classification
+- Subconcept analysis
+- Radar plot visualizations
+- Versioned artifacts in `artifacts/model_comparison_v2/run_*/`
 
-### 5. Explore Features Interactively
+### 5. Generate PDF Reports
+
+```bash
+pandoc reports/Model_Comparison_Analysis_v2_Report.md -o reports/Model_Comparison_Analysis_v2_Report.pdf --pdf-engine=xelatex
+pandoc reports/SAE_Deep_Interpretation.md -o reports/SAE_Deep_Interpretation.pdf --pdf-engine=xelatex
+```
+
+### 6. Explore Features Interactively
 
 ```bash
 jupyter lab notebooks/Feature_Explorer_quantum.ipynb
 ```
 
-## Key Results
+## Key Results (v2 Analysis)
 
-### In-Domain (Physics Prompts)
+### Perplexity Improvement
 
-| Layer | Mean |Δμ| | Features Changed | Cosine Similarity |
-|-------|---------|------------------|-------------------|
-| 7     | 0.006   | 89               | 0.994             |
-| 13    | 0.046   | 241              | 0.985             |
-| 17    | 0.195   | 408              | 0.985             |
-| 22    | 0.107   | 127              | 0.984             |
+| Dataset | Mode | Base Model | Tuned Model | Improvement |
+|---------|------|------------|-------------|-------------|
+| Quantum | Full Chat | 152,072 | 23,574 | **6.4× better** |
+| Quantum | User-Only | 2,443 | 1,147 | **2.1× better** |
+| Baseline | User-Only | 381 | 204 | 1.9× better |
 
-### Domain Shift (Quantum Prompts)
+### Token Scope Impact
 
-| Layer | Mean |Δμ| | Cosine Similarity | Interpretation |
-|-------|---------|-------------------|----------------|
-| 17    | 0.28    | 0.912             | Moderate shift |
-| **22**| **0.35**| **0.836**         | **Largest divergence** |
+| Metric | Last Token | User Span Mean | Interpretation |
+|--------|------------|----------------|----------------|
+| Cosine Similarity | 0.69 | 0.998 | User span preserves understanding |
+| Classification Accuracy | 97-100% | 55-86% | Last token is highly discriminative |
+| JS Divergence | 0.42 | 0.02 | Generation position diverges most |
 
-**Key Finding**: Layer 22 shows 0.836 cosine similarity on quantum prompts — significant representation change in later layers for out-of-domain concepts.
+**Key Finding**: Token scope fundamentally changes what you measure:
+- **User span**: How models *understand* input (high similarity)
+- **Last token**: How models *prepare to generate* (high divergence)
 
-### Top Changed Features (Layer 22, Quantum)
+### SAE Feature Changes (Layer 22)
 
-| Feature | Δμ | Interpretation |
-|---------|-----|----------------|
-| 890     | +244 | Question patterns, scientific inquiry |
-| 2303    | -362 | Generic patterns (suppressed) |
-| 193     | +232 | Physics terminology |
-| 223     | -319 | General language patterns |
+| Feature Type | Change | Examples |
+|--------------|--------|----------|
+| **Physics vocabulary ↑** | +244 | particle, wavelength, atoms, equations |
+| **Casual language ↓** | -268 | you, amazing, basically, incredible |
+| **Formatting ↑** | +187 | mathematical notation, indentation |
+| **L0 sparsity ↑** | +20% | More features active at generation |
 
 ## Fine-tuned Adapters
 
@@ -135,14 +159,29 @@ model = PeftModel.from_pretrained(
 ).to(DEVICE)
 ```
 
-## Feature Interpretation Methods
+## Analysis Methods
 
-The notebooks include several methods for interpreting SAE features without Neuronpedia:
+### Token Scope Extraction
 
-1. **Decoder Weight Analysis** - Find tokens most similar to feature's decoder direction
-2. **Logit Lens** - See what tokens a feature promotes in output
-3. **Max-Activating Tokens** - Find tokens that trigger the feature most strongly
-4. **Delta Heatmaps** - Visualize activation differences between models
+| Scope | Description | Use Case |
+|-------|-------------|----------|
+| `last_token` | Final token position | Traditional, includes chat template effects |
+| `last_user_token` | Last token of user content | Avoids assistant prefix |
+| `user_span_mean` | Mean over user tokens | Stable representation of input understanding |
+| `user_span_max` | Max over user tokens | Captures strongest activations |
+
+### Divergence Metrics
+
+- **Hidden States**: Cosine similarity, L2 distance, relative L2
+- **Output Distribution**: KL divergence, JS divergence, top-K token overlap
+- **Perplexity**: Full chat and user-only variants
+
+### SAE Feature Interpretation
+
+1. **Logit Lens** - Project decoder directions through unembedding to find associated tokens
+2. **Differential Activation** - Compare mean activations between base and tuned models
+3. **Classification** - Train logistic regression to distinguish model representations
+4. **Subconcept Analysis** - Group prompts by physics topic and compare patterns
 
 ```python
 # Example: Quick feature interpretation
@@ -171,14 +210,26 @@ Difference in mean SAE feature activations between base and fine-tuned models. L
 ### Cosine Similarity
 Per-example similarity between base and tuned feature vectors. High similarity (>0.95) suggests subtle changes; low (<0.8) suggests substantial representation changes.
 
+## Reports
+
+| Report | Description |
+|--------|-------------|
+| [Model_Comparison_Analysis_v2_Report.md](reports/Model_Comparison_Analysis_v2_Report.md) | Comprehensive analysis with radar plots |
+| [SAE_Deep_Interpretation.md](reports/SAE_Deep_Interpretation.md) | Human-readable SAE feature interpretation |
+
 ## Dependencies
 
 - Python 3.12+
 - PyTorch 2.10+ (MPS support)
 - Transformers 4.57+
 - PEFT 0.18+
-- Plotly (visualizations)
-- Pandas, NumPy
+- Plotly + Kaleido (visualizations)
+- Pandas, NumPy, Scikit-learn
+
+Install all dependencies:
+```bash
+uv sync
+```
 
 ## References
 
